@@ -3961,8 +3961,31 @@ class Spring{constructor(x=0,f=3,z=.3){this.x=this.t=x;this.v=0;this.f=f;this.z=
   kick(v){this.v+=v}}
 
 /* saved things */
-const KEY='parp-and-ride',save={mute:false,eng:'scot',cars:[['open',[]],['xb',['gift']],['xr',['gift']],['xn',['gift']]],season:0,stars:0,gifts:0,deck:[],seen:{},done:0};
-try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in save)if(o&&typeof o[k]===typeof save[k]&&o[k]!==null&&Array.isArray(o[k])===Array.isArray(save[k]))save[k]=o[k]}catch(e){}
+// Recover pre-rename saves by their train-set data format. Leave source data intact.
+function readRailSave(key){
+  const saved=localStorage.getItem(key);
+  if(saved!==null)return saved;
+  const preview=key.endsWith('-preview-v1');
+  let match=null;
+  for(let i=0;i<localStorage.length;i++){
+    const name=localStorage.key(i);
+    if(!name||name.startsWith('whistlestop')||name.endsWith('-preview-v1')!==preview)continue;
+    const raw=localStorage.getItem(name);
+    if(!raw||raw.length>100000||!raw.startsWith('{"mute":')||!raw.includes('"cars":'))continue;
+    try{
+      const v=JSON.parse(raw);
+      if(typeof v.mute!=='boolean'||!['scot','tank','diesel','gold','bath'].includes(v.eng)||
+        !Array.isArray(v.cars)||!v.cars.every(c=>Array.isArray(c)&&['open','xb','xr','xn','van','coach','disco','fish'].includes(c[0])&&Array.isArray(c[1]))||
+        !Array.isArray(v.deck)||!v.seen||typeof v.seen!=='object'||
+        ![v.season,v.stars,v.gifts,v.done].every(Number.isInteger))continue;
+      if(match!==null)return null;
+      match=raw;
+    }catch{}
+  }
+  return match;
+}
+const KEY='whistlestop',save={mute:false,eng:'scot',cars:[['open',[]],['xb',['gift']],['xr',['gift']],['xn',['gift']]],season:0,stars:0,gifts:0,deck:[],seen:{},done:0};
+try{const o=JSON.parse(readRailSave(KEY)||'{}');for(const k in save)if(o&&typeof o[k]===typeof save[k]&&o[k]!==null&&Array.isArray(o[k])===Array.isArray(save[k]))save[k]=o[k]}catch(e){}
 save.stars=clamp(save.stars|0,0,5);save.gifts=clamp(save.gifts|0,0,99);save.done=max(0,save.done|0);
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 
