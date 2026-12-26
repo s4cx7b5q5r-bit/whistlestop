@@ -48,7 +48,7 @@ for(const a of choices){
  a.addEventListener('click',e=>{
   if(e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return;
   resetChoices();a.setAttribute('aria-busy','true');
-  a.querySelector('small').textContent='Lighting the fire…';
+  a.querySelector('small').textContent='Opening Whistlestop…';
   setTimeout(resetChoices,8000);
  });
 }

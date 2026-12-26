@@ -77,7 +77,31 @@ h1 span{display:block}h1 .a{animation:wob 1.1s ease-in-out infinite}h1 .b{font-s
 // Keep native link activation despite the game's document-wide touch suppression.
 for(const type of ['touchstart','touchmove','touchend'])document.getElementById('versions').addEventListener(type,e=>e.stopPropagation())
 </script>
-<div id="load">Lighting the fire…</div>
+<script>setTimeout(()=>{if(!document.body.classList.contains('ready'))document.body.classList.add('nogl')},45000)</script>
+<style>
+#load{position:fixed;z-index:8;background:radial-gradient(ellipse 88% 30% at 15% 105%,#4b9749 99%,transparent),radial-gradient(ellipse 96% 37% at 92% 108%,#95cb58 99%,transparent),linear-gradient(#7dc5f0,#e3f7ff 74%);padding:var(--t) var(--r) calc(var(--b) + 40px) var(--l);isolation:isolate}
+#load:before,#load:after{content:"";position:absolute;background:white;opacity:.6;width:21vmin;height:5vmin;border-radius:6vmin;box-shadow:3vmin -4vmin 0 -1vmin white,-4vmin -2vmin 0 -1vmin white;z-index:-1}
+#load:before{left:-3%;top:23%}#load:after{right:2%;top:12%}
+#load .station{width:min(86vw,560px);display:grid;justify-items:center;gap:clamp(12px,3vh,26px)}
+#load img{width:min(44vw,28vh,190px);aspect-ratio:1;border:5px solid #fff9e8;border-radius:27%;box-shadow:0 5px #287345,0 12px 25px #153d4838}
+#load strong{font-weight:950;font-size:min(14vw,11vh,78px);letter-spacing:-.055em;line-height:1;color:#fff9e8;text-shadow:0 .055em #287345,0 .095em #185332,0 .14em .2em #24452d65}
+#load .board{width:min(100%,340px);padding:14px 22px 17px;background:#104b3c;color:#fff9e8;border:4px solid #fff9e8;border-radius:20px;box-shadow:0 5px 0 #09382e,0 10px 20px #143d472b;font-size:clamp(16px,4vw,21px);font-weight:750;line-height:1.3}
+#load .line{height:8px;border-radius:9px;background:#082e28;overflow:hidden;margin-top:12px}
+#load .line:after{content:"";display:block;border-radius:9px;height:100%;width:42%;background:#ffd23c;animation:shunt 1.4s ease-in-out infinite alternate}
+@keyframes shunt{to{transform:translateX(138%)}}
+@media(max-height:510px) and (orientation:landscape){
+ #load .station{grid-template-columns:30% 1fr;align-items:center;gap:18px;width:min(82vw,650px)}
+ #load img{grid-row:span 2;width:min(100%,44vh)}
+ #load strong{font-size:min(9vw,15vh,72px)}
+ #load .board{width:min(92%,310px);padding:10px 15px;font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){#load .line:after{animation:none;width:100%;background:repeating-linear-gradient(110deg,#ffd23c 0 8px,transparent 8px 12px)}}
+</style>
+<div id="load" role="status" aria-live="polite">
+ <div class="station"><img src="icon.png" alt="" fetchpriority="high" onerror="this.hidden=true;this.style.display='none'">
+ <strong>Whistlestop</strong>
+ <div class="board"><span id="arrival">Preparing the railway…</span><div class="line" aria-hidden="true"></div></div></div>
+</div>
 <div id="stage" role="application" aria-label="Whistlestop train set. Tap the engine to whistle, tap a truck to jiggle it, or push the train with your finger."><canvas id="gl"></canvas></div>
 <div id="ui">
 <div id="tools">
@@ -4648,10 +4672,11 @@ function frame(t){raf=requestAnimationFrame(frame);let dt=(t-last)/1000;if(G.sle
 function begin(){if(save.seen.go&&!save.seen.tools)save.seen.tools=2;$('#bCrane').classList.toggle('wait',!(save.seen.tools>0));$('#bMap').classList.toggle('wait',!(save.seen.tools>1));audioOn();G.on=true;document.body.classList.add('on');say(save.seen.hi?'hi2':'hi',3);save.seen.hi=1;store();toot(.8);G.idle=save.seen.go?0:4;stage.focus&&0}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;for(const id of[...ptr.keys()])up(id,1);store();if(A.ac)A.ac.suspend().catch(()=>{})}else if(!raf){last=performance.now();avg=16;raf=requestAnimationFrame(frame);if(A.ac)A.ac.resume().catch(()=>{})}});
 stage.addEventListener('pointerdown',e=>{e.preventDefault();if(!document.body.classList.contains('ready'))return;if(!G.on){begin();return}if(ptr.size>3)return;if(pop){closePop();snd.pop();return}try{stage.setPointerCapture(e.pointerId)}catch(_){}down(e.pointerId,e.clientX,e.clientY)});stage.addEventListener('pointermove',e=>move(e.pointerId,e.clientX,e.clientY));stage.addEventListener('pointerup',e=>up(e.pointerId));stage.addEventListener('pointercancel',e=>up(e.pointerId,1));
-for(const n of['touchstart','touchmove','touchend','gesturestart','gesturechange','contextmenu','selectstart','dblclick','dragstart'])document.addEventListener(n,e=>{if(e.cancelable)e.preventDefault()},{passive:false});addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,300));
+for(const n of['touchstart','touchmove','touchend','gesturestart','gesturechange','contextmenu','selectstart','dblclick','dragstart'])document.addEventListener(n,e=>{if(e.cancelable&&!e.target.closest('#again'))e.preventDefault()},{passive:false});addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,300));
 $('#gl').addEventListener('webglcontextlost',e=>{e.preventDefault();store();setTimeout(()=>location.reload(),400)});
 const START=JSON.parse(JSON.stringify({eng:ENG[save.eng]&&haveEng(save.eng)?save.eng:'scot',cars:save.cars.filter(c=>Array.isArray(c)&&KIND[c[0]]&&Array.isArray(c[1])).map(([k,l])=>[k,/^x/.test(k)?(l.includes('gift')?['gift']:[]):k==='open'?l.filter(q=>CARGO[q]).slice(0,3):[]])}));
-setTimeout(()=>{try{shadowArea(26);save.eng='';makeIcons();rebuild(START,true);buildUI();for(const q of signals)lightSig(q);for(let i=0;i<3;i++)newWaiter(i);for(let i=1;i<=min(save.gifts,PRIZES.length);i++)prize(i,false);resize();stepSeason(0,1);cam.s=train.s-4;stepCam(0,true);for(let i=0;i<30;i++)update(1/60);R.setClearColor(0,0);R.render(scene,camera);document.body.classList.add('ready');last=performance.now();raf=requestAnimationFrame(frame)}catch(e){console.error(e);document.body.classList.add('nogl')}},30);
+document.getElementById('arrival').textContent='Getting the trains ready…';
+setTimeout(()=>{try{shadowArea(26);save.eng='';makeIcons();rebuild(START,true);buildUI();for(const q of signals)lightSig(q);for(let i=0;i<3;i++)newWaiter(i);for(let i=1;i<=min(save.gifts,PRIZES.length);i++)prize(i,false);resize();stepSeason(0,1);cam.s=train.s-4;stepCam(0,true);for(let i=0;i<30;i++)update(1/60);R.setClearColor(0,0);R.render(scene,camera);document.body.classList.remove('nogl');document.body.classList.add('ready');last=performance.now();raf=requestAnimationFrame(frame)}catch(e){console.error(e);document.body.classList.add('nogl')}},30);
 window.RAIL={look,cabRide,newTrip,newReq,quest,TRIPS,loaded,layer,addCar,people,G,train,cam,save,A,signals,cross,cars,crane,people,waiting,req,bits,jobs,spills,floaters,GAGS,built,undoS,ptr,at,near,far,nextGag,endGag,setMap,setNight,go,stop,tapThing,hit,scr,toYard,tapReq,tip,removeCar,pickWagon,pickEngine,undo,tidy,setSig,win,prize,sendCar,update,render:()=>R.render(scene,camera),halt:()=>{cancelAnimationFrame(raf);raf=1},info:()=>R.info,state:()=>({s:+mod(train.s,TT).toFixed(1),v:+train.v.toFixed(2),n:train.notch,held:!!train.held,auto:!!train.auto,cars:train.cars.map(c=>c.k+':'+c.layers.join('+')),gag:train.gag&&train.gag.k,yard,busy:!!crane.busy,down:cross.down,req:req.p&&[req.w,req.n,req.got,!!req.trip,!!req.p.aboard],season:save.season,cab:!!cam.cab,focus:cam.focus&&cam.focus.k,stars:save.stars,gifts:save.gifts,pop,playing,ez,sleep:G.sleep,map:G.map}),
 poster(){const g=new Group(),L=scotsman();L.rods.set(.5);g.add(L.g);const n=dollOf('hen');n.scale.setScalar(2.1);n.position.set(L.chim[0]*MM,L.chim[1]*MM,0);n.rotation.y=-.5;g.add(n);const sc=new THREE.Scene();sc.environment=scene.environment;sc.environmentIntensity=.6;const h=new THREE.HemisphereLight(0xffffff,0x9fbf6a,2),d=new THREE.DirectionalLight(0xfff0d0,3.4);d.position.set(2,7,8);sc.add(h,d,g);const c=new THREE.PerspectiveCamera(24,1,.1,60);c.position.set(15,5.2,9.5);c.lookAt(2.5,2.3,0);R.setPixelRatio(1);R.setSize(1024,1024,false);R.setClearColor(0,0);R.render(sc,c);return canv(512,512,x=>{const q=x.createLinearGradient(0,0,0,512);q.addColorStop(0,'#4fa9ee');q.addColorStop(.7,'#d3efff');x.fillStyle=q;x.fillRect(0,0,512,512);x.fillStyle='#8fcf4e';x.beginPath();x.ellipse(256,560,430,200,0,0,TAU);x.fill();x.imageSmoothingQuality='high';x.drawImage(R.domElement,0,0,512,512)}).toDataURL('image/png')}};
 
